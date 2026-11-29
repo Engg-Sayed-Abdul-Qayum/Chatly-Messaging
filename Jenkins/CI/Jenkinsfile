@@ -60,6 +60,14 @@ pipeline {
             }
         }
 
+                // =========================================
+                // 1. Automatic GitHub Trigger
+                // =========================================
+
+                 triggers {
+                    githubPush()
+                 }
+
         stage('Git Checkout') {
             steps {
                 echo 'Preparing source code checkout...'
