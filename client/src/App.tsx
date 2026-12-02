@@ -11,7 +11,7 @@ const releases: number[] = [1]
 // VERSION 2 — Image, audio and video messaging. Uncomment next line.
 releases.push(2)
 // VERSION 3 — Create and view stories. Uncomment next line.
-// releases.push(3)
+releases.push(3)
 // VERSION 4 — Simulated voice/video calls. Uncomment next line.
 // releases.push(4)
 // VERSION 5 — Story reactions. Uncomment next line.

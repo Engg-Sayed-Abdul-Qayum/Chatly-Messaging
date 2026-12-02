@@ -19,4 +19,3 @@ Jenkins builds and saves the Docker image; deployment to EC2/ECR requires your o
 
 
 Testing - 01
-Testing - 02
