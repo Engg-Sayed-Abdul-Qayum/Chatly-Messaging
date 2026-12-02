@@ -17,7 +17,7 @@ releases.push(2)
 // VERSION 5 — Story reactions. Uncomment next line.
 // releases.push(5)
 // VERSION 6 — Light and neon gaming dark themes. Uncomment next line.
-// releases.push(6)
+releases.push(6)
 const VERSION = Math.max(...releases)
 const FEATURES = {media:releases.includes(2),status:releases.includes(3),calls:releases.includes(4),reactions:releases.includes(5),theme:releases.includes(6)}
 const initial:Contact[] = [
