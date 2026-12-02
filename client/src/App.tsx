@@ -13,7 +13,7 @@ releases.push(2)
 // VERSION 3 — Create and view stories. Uncomment next line.
 releases.push(3)
 // VERSION 4 — Simulated voice/video calls. Uncomment next line.
-// releases.push(4)
+releases.push(4)
 // VERSION 5 — Story reactions. Uncomment next line.
 // releases.push(5)
 // VERSION 6 — Light and neon gaming dark themes. Uncomment next line.
