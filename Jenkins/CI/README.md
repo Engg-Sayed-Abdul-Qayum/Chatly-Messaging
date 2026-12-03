@@ -346,9 +346,15 @@ Focused on DevOps, CI/CD, Cloud Infrastructure, and Automation for scalable and 
 ![Terraform](https://img.shields.io/badge/Terraform-844FBA?style=flat-square&logo=terraform&logoColor=white)
 ![Bash](https://img.shields.io/badge/Shell_Scripting-4EAA25?style=flat-square&logo=gnubash&logoColor=white)
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/sayed-abdul-qayum/)
-
-[![GitHub](https://img.shields.io/badge/GitHub-Follow-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Engg-Sayed-Abdul-Qayum)
+<p align="left">
+  <a href="https://www.linkedin.com/in/sayed-abdul-qayum/">
+    <img src="https://cdn-icons-png.flaticon.com/512/145/145807.png" alt="LinkedIn" width="45" height="45"/>
+  </a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/Engg-Sayed-Abdul-Qayum">
+    <img src="https://cdn-icons-png.flaticon.com/512/733/733553.png" alt="GitHub" width="45" height="45"/>
+  </a>
+</p>
 ---
 
 ## 📌 Repository Status
