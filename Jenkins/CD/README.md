@@ -282,5 +282,16 @@ Focused on DevOps, CI/CD, Cloud Infrastructure, and Automation for scalable and 
 - ⭐ Stars, feedback and contributions are welcome.
 
 ---
+---
+
+## ⭐ Support & Feedback
+
+If you find this repository useful, consider giving it a star. Suggestions, technical feedback and ideas for improvement are welcome.
+
+<div align="center">
 
 **Learn. Automate. Improve. Repeat. 🚀**
+
+*Building reliable software delivery workflows, one pipeline at a time.*
+
+</div>
