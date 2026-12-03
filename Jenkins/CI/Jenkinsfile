@@ -169,26 +169,6 @@ pipeline {
             }
         }
 
-        // // ======================================
-        // // STAGE 6: CODE TESTING AND BUILD
-        // // ======================================
-        // stage('Code Testing and Build') {
-        //     steps {
-        //         dir('app') {
-        //             sh '''
-        //                 echo "===== STARTING PRODUCTION BUILD ====="
-
-        //                 export MONGODB_URI="mongodb://127.0.0.1:27017/ci_test"
-        //                 export MONGODB_DB="annual_attendance_ci"
-        //                 export JWT_SECRET="ci-only-secret-not-for-production"
-
-        //                 npm run build
-
-        //                 echo "Production build completed successfully."
-        //             '''
-        //         }
-        //     }
-        // }
 
         // ======================================
         // STAGE 6: CODE TESTING AND BUILD
