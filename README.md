@@ -191,6 +191,13 @@ Chatly-Messaging/
 - **`uploads/` / `server/uploads/`** — Upload-related placeholders and committed example files; runtime `/uploads` depends on the process working directory.
 - **Root configuration** — npm workspace scripts, Docker Compose, Dockerfile, Nginx example and environment guidance.
 
+---
+
+## 🔗 Explore the complete project
+
+- **Application repository:** [Chatly-Messaging](https://github.com/Engg-Sayed-Abdul-Qayum/Chatly-Messaging)
+- **Terraform infrastructure:** [Chatly-Infra](https://github.com/Engg-Sayed-Abdul-Qayum/Chatly-Infra)
+- **Kubernetes delivery:** [Chatly-Deployment](https://github.com/Engg-Sayed-Abdul-Qayum/Chatly-Deployment)
 
 ---
 
