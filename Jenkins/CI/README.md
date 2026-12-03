@@ -350,9 +350,7 @@ Focused on DevOps, CI/CD, Cloud Infrastructure, and Automation for scalable and 
   <a href="https://www.linkedin.com/in/sayed-abdul-qayum/">
     <img src="https://cdn-icons-png.flaticon.com/512/145/145807.png" alt="LinkedIn" width="45" height="45"/>
   </a>
-  
   &nbsp;&nbsp;
-
   <a href="https://github.com/Engg-Sayed-Abdul-Qayum">
     <img src="https://cdn-icons-png.flaticon.com/512/733/733553.png" alt="GitHub" width="45" height="45"/>
   </a>
