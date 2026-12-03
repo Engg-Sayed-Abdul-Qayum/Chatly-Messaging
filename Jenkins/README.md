@@ -7,7 +7,7 @@
 ```text
 Jenkins/
 ├── README.md                       # This overview (add this file)
-├── docs/gifs/ci-cd-handoff.gif      # Animated CI → CD handoff
+├── docs/gifs/ci-cd-handoff.gif      # Full-width animated CI → CD handoff
 ├── CI/
 │   ├── Jenkinsfile                 # CI pipeline definition
 │   ├── README.md                   # Detailed CI documentation
@@ -32,7 +32,9 @@ Jenkins/
 
 ## 🔄 Overall Workflow
 
-![Animated Chatly CI to CD workflow](docs/gifs/ci-cd-handoff.gif)
+<p align="center">
+  <img src="docs/gifs/ci-cd-handoff.gif" alt="Animated Jenkins CI to CD workflow — GitHub to Jenkins CI to Jenkins CD to Amazon ECR" width="100%" />
+</p>
 
 - **GitHub push → CI:** Jenkins checks, tests and builds Chatly.
 - **CI passes → CD:** Starts **only if a downstream trigger is configured in Jenkins**.
@@ -50,7 +52,7 @@ flowchart TD
     G --> H[Push and verify image in Amazon ECR]
 ```
 
-**Scope:** This CD Jenkinsfile publishes images to ECR; it does not deploy to Kubernetes.
+**Scope:** The CD Jenkinsfile publishes images to ECR, not Kubernetes. The CI → CD handoff requires a separately configured downstream trigger.
 
 ## ✅ CI Pipeline — Code Validation & Build
 
