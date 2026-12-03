@@ -9,7 +9,7 @@ const API = import.meta.env.VITE_API_URL || (location.port === '5173' ? 'http://
 // VERSION 1 — Text chat, emojis and contact management (active).
 const releases: number[] = [1]
 // VERSION 2 — Image, audio and video messaging. Uncomment next line.
-releases.push(2)
+// releases.push(2)
 // VERSION 3 — Create and view stories. Uncomment next line.
 // releases.push(3)
 // VERSION 4 — Simulated voice/video calls. Uncomment next line.
