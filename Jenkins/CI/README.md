@@ -42,36 +42,13 @@ flowchart TD
 
 </details>
 
-> The animations illustrate the normal execution sequence, not live Jenkins activity. Failure branches and external dependencies are shown in the expandable static diagrams.
+- GitHub push or SCM polling triggers Jenkins.
+- Jenkins checks out `main` and verifies server, AWS and project prerequisites.
+- Installs locked dependencies, checks syntax, runs optional tests and builds the frontend.
+- Verifies build output and reports CI status.
+- CD requires a separate trigger; this pipeline does not build or push Docker images.
 
-### Architecture overview
-
-- A developer pushes changes to the GitHub repository. A configured webhook notifies Jenkins; SCM polling provides a fallback for detecting changes.
-- Jenkins executes the pipeline on its built-in node, using a dedicated workspace.
-- Source code is checked out from `main` using stored Git credentials.
-- AWS identity and project prerequisites are verified before installing application dependencies.
-- Backend syntax is checked, configured tests are executed if available, and the frontend is built.
-- Jenkins verifies the expected build output and reports the final result.
-- A successful CI run can enable a separately configured CD job. This Jenkinsfile does not itself build or push a Docker image or trigger CD.
-
-## 2. Technology stack and prerequisites
-
-| Technology | Role |
-|---|---|
-| Jenkins Declarative Pipeline | Orchestrates stages and reports results |
-| Linux / Shell | Executes diagnostics and validation commands |
-| Git / GitHub | Source control and change detection |
-| Jenkins Git and GitHub plugins | Checkout and webhook integration |
-| Jenkins Credentials | Stores Git and AWS credentials |
-| AWS CLI / STS | Verifies AWS identity |
-| Node.js | JavaScript runtime and syntax checking |
-| npm | Dependency installation and script execution |
-| React / Vite | Chatly frontend and expected production build tooling |
-| Express / Socket.io | Chatly backend and real-time messaging |
-
-**Prerequisites:** Jenkins with the required pipeline, Git, GitHub and credentials functionality; an available built-in executor; Git, AWS CLI, Node.js and npm already installed; network access to GitHub, AWS and the configured npm registry; valid credentials; a committed lockfile and build script. The Jenkins user needs write access to the workspace. The application stack and output paths are based on the described Chatly project; confirm them against the current repository.
-
-## 3. Pipeline configuration and triggers
+## 2. Pipeline configuration and triggers
 
 ![Animated Pipeline configuration](docs/gifs/triggers.gif)
 
@@ -91,21 +68,13 @@ flowchart LR
 
 </details>
 
-| Configuration | Why it is used |
-|---|---|
-| `agent` / `label 'built-in'` | Selects the Jenkins built-in node for execution |
-| `customWorkspace` | Uses `/var/lib/jenkins/workspace/CI-Pipeline-WorkFlow-Test` |
-| `skipDefaultCheckout(true)` | Avoids duplicate checkout; Stage 2 performs it explicitly |
-| `timestamps()` | Adds timestamps to console output for troubleshooting |
-| `disableConcurrentBuilds()` | Prevents overlapping executions of this job |
-| `githubPush()` | Enables GitHub webhook-triggered SCM checking |
-| `pollSCM('H/2 * * * *')` | Schedules SCM checks approximately every two minutes; builds when changes are detected |
-| `REPO_URL`, `BRANCH` | Select the Chatly repository and `main` branch |
-| `GIT_CREDENTIALS_ID` | References `github-credentials` in Jenkins |
+- **Agent:** `built-in` node; dedicated custom workspace.
+- **Triggers:** `githubPush()` and `pollSCM('H/2 * * * *')` detect changes.
+- **Options:** explicit checkout, timestamped logs and no concurrent builds of this job.
+- **Credentials:** Jenkins-managed Git and AWS credentials.
+- **Prerequisites:** Git, AWS CLI, Node.js and npm must already be installed.
 
-Repository: [Chatly-Messaging](https://github.com/Engg-Sayed-Abdul-Qayum/Chatly-Messaging). The webhook must be configured in GitHub and able to reach Jenkins. Polling does not mean a new build every two minutes. The built-in node is suitable for this learning setup; dedicated agents are preferable in production. A shared custom workspace should not be used concurrently by other jobs.
-
-## 4. Stage-by-stage implementation
+## 3. Stage-by-stage implementation
 
 ### Stage 1 — Jenkins Shell Diagnostic
 
@@ -125,23 +94,11 @@ flowchart LR
 
 </details>
 
-- **What:** Collects server and execution environment information.
-- **Why:** Helps identify incorrect execution nodes, paths or missing Git installation before checkout.
-- **When / where:** First stage, on the built-in Jenkins node in the custom workspace.
-- **How / tools:** Linux shell commands; no installation is performed.
-
-| Command | Function |
-|---|---|
-| `whoami` | Current execution user |
-| `hostname` | Server hostname |
-| `pwd` | Current working directory |
-| `uname -a` | Kernel and system information |
-| `date` | Server date and time |
-| `git --version` | Git availability and version |
-
-**Result:** Diagnostic logs; command failures normally stop the stage. This is not a comprehensive server health check.
-
-**Interview explanation:** I use Linux shell commands to verify the Jenkins execution environment and Git availability before fetching code.
+- **Purpose:** Verify the execution environment before checkout.
+- **Where:** Jenkins node and custom workspace.
+- **Tools:** Linux shell, Git.
+- **Commands:** `whoami`, `hostname`, `pwd`, `uname -a`, `date`, `git --version`.
+- **Result:** Server diagnostics in Jenkins logs; no software installation.
 
 ### Stage 2 — Git Checkout
 
@@ -163,21 +120,11 @@ flowchart LR
 
 </details>
 
-- **What:** Retrieves the application source code from the configured GitHub branch.
-- **Why:** Ensures the pipeline works on the selected source revision and provides traceability.
-- **When / where:** After diagnostics, inside `app/` under the Jenkins workspace.
-- **How / tools:** Jenkins `git` step, Git, GitHub and stored credentials. The step clones or updates the checkout; `poll: true` enables SCM polling and `changelog: true` records changes.
-
-| Command / setting | Function |
-|---|---|
-| `git branch: ...` | Jenkins Git step selecting the branch, URL and credentials |
-| `git log -1 --oneline` | Displays the checked-out commit summary |
-| `git rev-parse HEAD` | Prints the exact commit SHA |
-| `git status` | Reports working-tree status |
-
-**Result:** Source files available locally. Authentication, network or checkout errors fail the stage. `git status` reports changes but does not enforce a clean workspace.
-
-**Interview explanation:** Jenkins uses the Git plugin and stored credentials to fetch the source code from the main branch and record the commit being built.
+- **Purpose:** Retrieve the selected source revision from GitHub.
+- **Where:** `app/` in the Jenkins workspace, after diagnostics.
+- **Tools:** Git, Jenkins Git plugin and stored credentials.
+- **Process:** Clone or fetch and checkout the `main` branch.
+- **Verification:** `git log -1 --oneline`, `git rev-parse HEAD`, `git status`.
 
 ### Stage 3 — AWS CLI Access-Info
 
@@ -198,21 +145,11 @@ flowchart LR
 
 </details>
 
-- **What:** Verifies AWS CLI availability and AWS authentication.
-- **Why:** Detects missing tooling or invalid AWS credentials early, ahead of AWS-related delivery workflows.
-- **When / where:** After checkout, on the Jenkins execution node; credentials are scoped to this stage.
-- **How / tools:** AWS CLI, AWS Security Token Service (STS), IAM identity and Jenkins Credentials.
-
-```bash
-aws --version
-aws sts get-caller-identity
-```
-
-The Jenkins credential IDs are `aws-access-key-id` and `aws-secret-access-key`. The STS response identifies the caller account, ARN and user ID. No AWS CLI installation, ECR login or ECR permission check is performed. AWS is not needed for the later local npm build itself; this is a readiness check for the broader delivery workflow.
-
-**Result:** Verified AWS identity, or stage failure if the command cannot complete.
-
-**Interview explanation:** I verify AWS CLI and authenticate the Jenkins AWS identity using STS and securely stored credentials.
+- **Purpose:** Verify AWS tooling and identity before delivery operations.
+- **Where:** Jenkins node, after checkout; credentials scoped to this stage.
+- **Tools:** AWS CLI, STS and Jenkins Credentials.
+- **Commands:** `aws --version`, `aws sts get-caller-identity`.
+- **Limit:** No AWS CLI installation, ECR login or ECR permission verification.
 
 ### Stage 4 — Basic Code Validation
 
@@ -233,22 +170,12 @@ flowchart TD
 
 </details>
 
-- **What:** Validates project prerequisites and basic build configuration, not the entire source code.
-- **Why:** Fails early before spending time installing dependencies or building an incorrectly configured project.
-- **When / where:** Before dependency installation, inside `app/`.
-- **How / tools:** Shell file checks, Node.js, npm and JavaScript.
-
-| Command | Function |
-|---|---|
-| `test -f package.json` | Checks the package manifest exists |
-| `test -f package-lock.json` | Checks the dependency lockfile exists |
-| `node --version` | Checks Node.js is executable |
-| `npm --version` | Checks npm is executable |
-| `node -e ...` | Parses the manifest and checks `scripts.build` is present and truthy |
-
-**Result:** Basic prerequisites verified. It does not install Node.js, enforce a specific runtime version, perform linting, scan vulnerabilities or verify business logic.
-
-**Interview explanation:** I use shell checks and Node.js to validate required files, runtime availability and the build script before installing dependencies.
+- **Purpose:** Detect missing project prerequisites before dependency installation.
+- **Where:** `app/` on Jenkins.
+- **Tools:** Linux shell, Node.js and npm.
+- **Checks:** `package.json`, `package-lock.json`, `node --version`, `npm --version`.
+- **Configuration:** `node -e` reads the manifest and checks `scripts.build`.
+- **Limit:** No source quality analysis, functional testing or runtime installation.
 
 ### Stage 5 — Install Dependencies
 
@@ -269,20 +196,11 @@ flowchart TD
 
 </details>
 
-- **What:** Installs the application packages required by Chatly.
-- **Why:** Provides consistent dependency versions across CI environments and avoids accidental lockfile changes.
-- **When / where:** After prerequisite validation, inside `app/`.
-- **How / tools:** npm, the package manifest, lockfile and configured package registry/cache.
-
-```bash
-npm ci
-```
-
-`npm ci` performs a clean installation using the lockfile and fails if the manifest and lockfile are inconsistent. Packages such as React, Express, Socket.io and Vite are installed if declared by the project. Development dependencies are normally installed unless npm configuration omits them.
-
-**Result:** Application dependencies installed. Node.js, npm, Docker and AWS CLI are not installed by this command.
-
-**Interview explanation:** I use npm ci rather than npm install to obtain a clean, reproducible dependency installation based on the committed lockfile.
+- **Purpose:** Install reproducible application dependencies before building.
+- **Where:** `app/` on Jenkins.
+- **Tools:** npm, package manifest, lockfile and registry/cache.
+- **Command:** `npm ci` performs a clean installation using locked versions.
+- **Result:** Application packages installed; Node.js and npm must already exist.
 
 ### Stage 6 — Code Testing and Build
 
@@ -310,46 +228,14 @@ flowchart TD
 
 </details>
 
-- **What:** Checks backend JavaScript syntax, runs optional tests, builds the application and checks the expected frontend output.
-- **Why:** Detects build-related defects before delivery and verifies that the expected artifact exists.
-- **When / where:** After dependencies are installed, inside `app/` on the Jenkins node.
-- **How / tools:** Linux `find`, Node.js, npm, the configured test runner and application build tool (expected Vite for Chatly).
+- **Purpose:** Validate backend syntax and verify production build readiness.
+- **Where:** `app/`, after dependency installation.
+- **Syntax:** `find` and `node --check` check backend `.js` files, excluding `node_modules`.
+- **Tests:** `npm run test --if-present` runs configured tests or skips if absent.
+- **Build:** `npm run build` invokes the configured build tool (Vite for the described frontend).
+- **Limit:** `find -exec ... \;` may report syntax errors without failing CI; use a fail-fast check.
 
-#### 6.1 Backend syntax validation
-
-```bash
-find server -type f -name "*.js" \
-    -not -path "*/node_modules/*" \
-    -exec node --check {} \;
-```
-
-Finds `.js` files under `server/`, excludes dependency files and invokes Node.js syntax checking without executing application logic. This can detect malformed JavaScript, but cannot prove that messaging works.
-
-> **Reliability note:** This is the shell-level command in the supplied pipeline. With `find -exec ... \;`, a failed individual syntax check does not necessarily make `find` exit nonzero. See Section 8 for a fail-fast replacement. In a Groovy Jenkinsfile, shell backslashes must be escaped appropriately.
-
-#### 6.2 Automated testing
-
-```bash
-npm run test --if-present
-```
-
-Runs the root `package.json` test script if present. If it is absent, npm skips testing successfully. A configured test script that returns a nonzero status fails the stage. The Jenkinsfile does not define test cases or identify the actual test framework.
-
-#### 6.3 Production build
-
-```bash
-npm run build
-```
-
-npm reads the build script from `package.json` and executes it. In a Vite frontend build, source modules are transformed, imports resolved, assets bundled and output optimized for production. The exact build command depends on the repository configuration.
-
-#### 6.4 Build output verification
-
-```bash
-test -f client/dist/index.html
-```
-
-Checks that the expected frontend entry file exists. A missing file fails the stage. This does not verify browser rendering, server startup, messaging or artifact freshness in a reused workspace.
+#### Build output verification
 
 ![Animated Build output verification](docs/gifs/build-output.gif)
 
@@ -368,11 +254,11 @@ flowchart LR
 
 </details>
 
-**Database configuration:** Chatly does not require MongoDB according to the project description. No MongoDB URI, database name or previous hospital-project JWT configuration is included in this pipeline.
+- **Command:** `test -f client/dist/index.html` checks the expected frontend entry file.
+- **Result:** Missing output fails the stage; existence alone does not prove freshness or functionality.
+- **Database:** No MongoDB configuration is required for the described Chatly application.
 
-**Interview explanation:** I validate backend syntax using Node.js, execute automated tests if configured, build the frontend using npm and the configured build tool, and verify the generated output. Build verification is not a substitute for functional testing.
-
-### Stage 7 — Declarative Post Actions
+### Post Actions — Declarative Reporting
 
 ![Animated Post-build reporting](docs/gifs/post-actions.gif)
 
@@ -391,25 +277,13 @@ flowchart TD
 
 </details>
 
-- **What:** Reports the final result and build metadata.
-- **Why:** Improves traceability and troubleshooting.
-- **When / where:** After pipeline execution, in Jenkins console logs.
-- **How / tools:** Jenkins Declarative Pipeline `post` conditions. This is a post section, not a seventh user-defined stage; Jenkins may display it as a separate stage.
+- **Purpose:** Report the final result for troubleshooting and traceability.
+- **When:** After pipeline execution.
+- **Conditions:** `success`, `failure`, `aborted`, `always`.
+- **Metadata:** `BUILD_NUMBER`, `JOB_NAME`, `BUILD_URL`, `currentBuild.currentResult`.
+- **Note:** This is a Jenkins post section, not a seventh user-defined stage.
 
-| Condition / variable | Purpose |
-|---|---|
-| `success` | Reports successful CI execution |
-| `failure` | Reports failed CI execution |
-| `aborted` | Reports cancellation |
-| `always` | Runs regardless of the result |
-| `BUILD_NUMBER` | Identifies the build |
-| `JOB_NAME` | Identifies the Jenkins job |
-| `BUILD_URL` | Links to build details |
-| `currentBuild.currentResult` | Reports the current result |
-
-**Interview explanation:** I use declarative post actions to report build status and metadata so that every execution can be traced and investigated.
-
-## 5. End-to-end execution sequence
+## 4. End-to-end execution
 
 ![Animated End-to-end execution](docs/gifs/execution.gif)
 
@@ -440,101 +314,18 @@ sequenceDiagram
 
 </details>
 
-The diagram shows the successful webhook path; polling can initiate the same workflow. A detected command failure normally stops subsequent stages and invokes failure reporting.
+- Webhook or polling starts the CI workflow.
+- Detected command failures normally stop subsequent stages.
+- Successful builds are ready for separately configured delivery workflows.
 
-## 6. CI vs. testing vs. CD
+## 5. Scope and improvements
 
-| Operation | Current implementation |
-|---|---|
-| Source checkout and prerequisites | Implemented |
-| AWS identity check | Implemented |
-| Reproducible dependency installation | Implemented |
-| Backend syntax check | Implemented, with failure propagation limitation |
-| Unit / integration tests | Conditional on the root test script; actual coverage unverified |
-| Frontend build and output existence check | Implemented |
-| ESLint / SonarQube / security scanning | Not explicitly implemented |
-| Application startup / health / messaging tests | Not explicitly implemented |
-| Docker image build / ECR push / Kubernetes deployment | Outside this Jenkinsfile |
-| Artifact archiving / downstream CD trigger | Not explicitly implemented |
-
-A syntax check answers **Is the code grammatically valid?** A build answers **Can the configured application build complete?** A functional test answers **Does the application behave as expected?** For example, a function that subtracts instead of adding can build successfully but fail a unit test.
-
-## 7. Troubleshooting guide
-
-| Failure | What to investigate |
-|---|---|
-| No automatic build | GitHub webhook deliveries, Jenkins reachability, trigger configuration and polling logs |
-| Git checkout fails | Repository URL, branch, credential type and permissions |
-| AWS identity fails | AWS CLI installation, credentials, network and token validity |
-| Basic validation fails | Missing files, runtime installation or missing build script |
-| npm ci fails | Lockfile consistency, Node compatibility, registry access and package errors |
-| Tests fail | Test runner output and failed assertions |
-| Build fails | Build script, imports, dependencies and required build environment |
-| Output missing | Configured output directory and actual build result |
-
-## 8. Recommended reliability improvements
-
-The following are proposed improvements, not claims about the current implementation.
-
-Replace the syntax check with this Jenkins-compatible block to propagate individual syntax failures. Clean the expected build directory before building to avoid accepting stale output, and make skipped tests visible.
-
-```groovy
-stage('Code Testing and Build') {
-    steps {
-        dir('app') {
-            sh '''
-                set -e
-                echo "===== BACKEND SYNTAX VALIDATION ====="
-                find server -type f -name "*.js" -not -path "*/node_modules/*" -exec sh -c '
-                    for file do
-                        node --check "$file" || exit 1
-                    done
-                ' sh {} +
-
-                echo "===== AUTOMATED TESTING ====="
-                if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
-                    npm test
-                else
-                    echo "WARNING: No root test script configured; tests skipped."
-                fi
-
-                echo "===== PRODUCTION BUILD ====="
-                rm -rf client/dist
-                npm run build
-                test -f client/dist/index.html
-            '''
-        }
-    }
-}
-```
-
-This assumes `client/dist` is generated output only and the project uses a modern Node.js runtime. Once real tests exist, make `npm test` mandatory rather than allowing a skip. Add ESLint or SonarQube for static analysis, Vitest/Jest for unit tests, Supertest for Express APIs and Socket.io client integration tests for message delivery. Add a startup and `/health` smoke test, artifact archiving and explicit downstream promotion using the same verified revision. Prefer dedicated build agents and short-lived AWS role credentials where practical.
-
-## 9. Interview preparation
-
-| Question | Short answer |
-|---|---|
-| Why CI? | To automatically validate changes and detect failures before delivery. |
-| Why webhook and polling? | Webhook enables prompt change detection; polling provides a fallback. |
-| Why separate checkout? | To control checkout location, branch and credentials explicitly. |
-| Why AWS STS? | To verify which AWS identity Jenkins is using, not all service permissions. |
-| Why basic validation? | To detect missing prerequisites before expensive build operations. |
-| Why npm ci? | To install reproducible dependency versions from the lockfile. |
-| Does npm ci install Node.js? | No; Node.js and npm must already be available. |
-| What does node --check do? | Checks JavaScript syntax without executing application logic. |
-| Does npm run build test functionality? | Not necessarily; dedicated tests are required. |
-| What if no test script exists? | The current optional test command skips testing successfully. |
-| What is the build output? | Expected Vite frontend output under client/dist, verified by index.html existence. |
-| What happens if a stage fails? | Detected failures normally stop later stages and invoke failure reporting. |
-| Does this CI deploy to Kubernetes? | No; image delivery and deployment are separate workflows. |
-
-### 60-second project explanation
-
-> I implemented a Jenkins declarative CI pipeline for Chatly. GitHub webhooks and SCM polling detect source changes. Jenkins first checks the execution environment, then retrieves the source code from the main branch and verifies AWS identity using STS. Next, I validate the Node.js project prerequisites and install locked dependencies using npm ci. I check backend JavaScript syntax, execute automated tests if configured, build the frontend and verify the expected output. Finally, Jenkins reports the build status and metadata. The CI job validates build readiness; Docker image delivery and Kubernetes deployment are handled separately. I distinguish successful builds from functional test coverage and can strengthen the pipeline with mandatory tests and static analysis.
-
----
-
-**Documentation scope:** Based on the supplied Jenkinsfile and described Chatly architecture. The current repository, package scripts, test coverage and live Jenkins configuration have not been independently inspected or executed.
+- **Implemented:** Checkout, prerequisites, AWS identity, dependencies, syntax checks and build verification.
+- **Conditional:** Automated tests; actual test coverage is unverified.
+- **Next:** Fail-fast syntax checks, clean build output, ESLint/SonarQube, unit and messaging integration tests.
+- **Separate workflows:** Docker image build, ECR push and Kubernetes deployment.
+- **Troubleshooting:** Review Jenkins console logs, credentials, runtime versions and lockfile consistency.
+- **Scope:** Based on the supplied Jenkinsfile; live repository and test execution not independently verified.
 
 ---
 
@@ -544,7 +335,7 @@ This assumes `client/dist` is generated output only and the project uses a moder
 
 **DevOps Engineer | Cloud Infrastructure | CI/CD Automation**
 
-Focused on building practical skills in automated software delivery, cloud infrastructure, containerization and infrastructure as code.
+Focused on DevOps, CI/CD, Cloud Infrastructure, and Automation for scalable and reliable software delivery.
 
 ![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)
 ![Git](https://img.shields.io/badge/Git-F05032?style=flat-square&logo=git&logoColor=white)
@@ -555,18 +346,20 @@ Focused on building practical skills in automated software delivery, cloud infra
 ![Terraform](https://img.shields.io/badge/Terraform-844FBA?style=flat-square&logo=terraform&logoColor=white)
 ![Bash](https://img.shields.io/badge/Shell_Scripting-4EAA25?style=flat-square&logo=gnubash&logoColor=white)
 
-[LinkedIn](https://www.linkedin.com/in/sayed-abdul-qayum/) · [GitHub](https://github.com/Engg-Sayed-Abdul-Qayum)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/sayed-abdul-qayum/)
 
+[![GitHub](https://img.shields.io/badge/GitHub-Follow-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Engg-Sayed-Abdul-Qayum)
 ---
 
 ## 📌 Repository Status
 
 ![Status](https://img.shields.io/badge/Status-Active_Development-2ea44f?style=flat-square)
 
-This repository documents the practical implementation of the Chatly CI pipeline, with an emphasis on reproducible builds, automated validation and reliable software delivery.
+- Focus: CI automation and reproducible builds.
+- Next: Testing, security scanning and deployment verification.
+- ⭐ Stars, feedback and contributions are welcome.
 
-Future improvements include expanded automated testing, static code analysis, security scanning and deployment verification.
-
+---
 ---
 
 ## ⭐ Support & Feedback
